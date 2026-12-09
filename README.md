@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Hyer Local
 
-## Getting Started
+Hyer Local is a community lost-and-found application built as two independent packages: a Next.js App Router frontend and an Express API backed by MongoDB and GridFS.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js 20.9 or newer
+- MongoDB Atlas connection string (or a MongoDB server with GridFS support)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run locally
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+1. Configure the API:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```powershell
+   cd backend
+   Copy-Item .env.example .env
+   npm install
+   ```
 
-## Learn More
+   Set `MONGODB_URI` and a long random `JWT_SECRET` in `backend/.env`, then run:
 
-To learn more about Next.js, take a look at the following resources:
+   ```powershell
+   npm run dev
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. In a separate terminal, configure and run the website:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```powershell
+   cd frontend
+   Copy-Item .env.example .env.local
+   npm install
+   npm run dev
+   ```
 
-## Deploy on Vercel
+3. Open http://localhost:3000. The API runs at http://localhost:5000.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The frontend uses sample reports when the API is unavailable and identifies them as sample data. Creating reports, signing in, registering, and submitting ownership claims require a running API and a MongoDB connection.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Image handling
+
+Only JPG/JPEG and PNG uploads are accepted. The browser compresses each selected image to JPEG at or below 100 KB before upload, and the API independently checks the file type, signature, and size. Images are stored in the `images` GridFS bucket; no external image-hosting service is used. Up to five images can be attached to a report. Contact details are stored privately and omitted from public reports.
+
+## API overview
+
+- `GET /api/health` — API and database status
+- `POST /api/auth/register`, `POST /api/auth/login` — account registration and login
+- `GET /api/reports?type=lost|found` — browse and filter reports
+- `POST /api/reports` — authenticated multipart report creation
+- `GET /api/reports/:id` — report details
+- `GET /api/images/:id` — stream a GridFS image
+- `POST /api/reports/:id/claims` — authenticated ownership claim for a lost report
+
+Report creation and claim submission require a bearer token from the login or registration response.
