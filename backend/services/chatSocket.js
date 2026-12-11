@@ -1,5 +1,7 @@
+import mongoose from "mongoose";
 import { Server } from "socket.io";
 import Conversation from "../models/Conversation.js";
+import User from "../models/User.js";
 import {
   ensureConversationCanSend,
   getConversationForUser,
@@ -28,9 +30,17 @@ export function createChatSocketServer(server, allowedOrigins) {
   const messageRates = new Map();
   const eventRates = new Map();
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
-      socket.data.user = verifyToken(socket.handshake.auth?.token);
+      const principal = verifyToken(socket.handshake.auth?.token);
+      if (!mongoose.isValidObjectId(principal.id)) {
+        return next(new Error("Please sign in to connect to chat."));
+      }
+      const user = await User.findById(principal.id).select("accountStatus");
+      if (!user || user.accountStatus !== "active") {
+        return next(new Error("Please verify your account before connecting to chat."));
+      }
+      socket.data.user = principal;
       return next();
     } catch {
       return next(new Error("Please sign in to connect to chat."));

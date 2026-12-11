@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Conversation from "../models/Conversation.js";
 import Message from "../models/Message.js";
+import User from "../models/User.js";
 import UserBlock from "../models/UserBlock.js";
 import { removeChatAttachment, saveChatAttachment } from "../utils/chatAttachments.js";
 import {
@@ -19,6 +20,10 @@ function chatError(message, statusCode) {
 export async function getConversationForUser(conversationId, userId) {
   if (!mongoose.isValidObjectId(conversationId)) {
     throw chatError("Invalid conversation ID.", 400);
+  }
+  const user = await User.findById(userId).select("accountStatus");
+  if (!user || user.accountStatus !== "active") {
+    throw chatError("This account cannot access chat.", 403);
   }
   const conversation = await Conversation.findById(conversationId);
   if (!conversation || !conversation.participants.some((id) => id.toString() === userId.toString())) {

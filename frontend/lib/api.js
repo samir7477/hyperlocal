@@ -4,7 +4,7 @@ export async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const token = typeof window !== "undefined" ? window.localStorage.getItem("hyer-token") : null;
 
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   if (options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }

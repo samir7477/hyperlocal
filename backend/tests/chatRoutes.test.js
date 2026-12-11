@@ -30,3 +30,13 @@ test("conversation and message APIs require an authenticated user", async () => 
   const payload = await responses[0].json();
   assert.equal(payload.message, "Please sign in to continue.");
 });
+
+test("OTP verification APIs require a verification-scoped token", async () => {
+  const responses = await Promise.all([
+    fetch(`${origin}/api/auth/send-otp`, { method: "POST" }),
+    fetch(`${origin}/api/auth/resend-otp`, { method: "POST" }),
+    fetch(`${origin}/api/auth/verify-otp`, { method: "POST" }),
+    fetch(`${origin}/api/auth/verification-status`),
+  ]);
+  assert.deepEqual(responses.map((response) => response.status), [401, 401, 401, 401]);
+});

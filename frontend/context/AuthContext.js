@@ -20,8 +20,8 @@ export function AuthProvider({ children }) {
     setReady(true);
   }, []);
 
-  const authenticate = useCallback(async (endpoint, credentials) => {
-    const result = await apiRequest(`/auth/${endpoint}`, {
+  const login = useCallback(async (credentials) => {
+    const result = await apiRequest("/auth/login", {
       method: "POST",
       body: JSON.stringify(credentials),
     });
@@ -31,8 +31,15 @@ export function AuthProvider({ children }) {
     return result.user;
   }, []);
 
-  const login = useCallback((credentials) => authenticate("login", credentials), [authenticate]);
-  const register = useCallback((credentials) => authenticate("register", credentials), [authenticate]);
+  const register = useCallback(async (credentials) => {
+    const result = await apiRequest("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    });
+    window.sessionStorage.setItem("hyer-otp-token", result.verificationToken);
+    window.sessionStorage.setItem("hyer-otp-delivery", JSON.stringify(result.delivery));
+    return result;
+  }, []);
   const logout = useCallback(() => {
     window.localStorage.removeItem("hyer-token");
     window.localStorage.removeItem("hyer-user");

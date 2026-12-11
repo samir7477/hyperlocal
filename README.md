@@ -53,6 +53,30 @@ Chat data uses MongoDB's `conversations`, `messages`, `chatreports`, and `userbl
 
 The current Socket.IO presence and rate-limit stores are process-local. Run one API instance for consistent presence and limits; multi-instance deployments need a shared Socket.IO adapter and shared rate-limit store.
 
+## Email and mobile verification
+
+New registrations may provide email, mobile, or both, and must verify one provided contact method before activation. When both are provided, registration does not send an OTP until the user chooses a method. Login accepts either email or mobile. Existing accounts remain active; no existing password or record is changed. Successful registration returns a short-lived verification-only token and does not issue a normal login token.
+
+MongoDB adds `emailVerified`, `phoneVerified`, `verificationMethod`, and `accountStatus` to users, plus an `otpchallenges` collection with a unique user/channel/purpose index and an expiry TTL index. Startup safely replaces the old email uniqueness index with a partial unique index so accounts without email can be stored; it does not delete or rewrite user records.
+
+Configure these values in `backend/.env` to deliver verification codes:
+
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` for email. The default SMTP port is 587; port 465 uses implicit TLS.
+- `MSG91_AUTH_KEY` and `MSG91_TEMPLATE_ID` for MSG91 Flow API. The approved template must accept the six-digit code as its first variable (`var1`) and be configured for the recipients' country.
+- `OTP_EXPIRY_MINUTES`, `OTP_RESEND_SECONDS`, and `OTP_MAX_ATTEMPTS` default to 5, 60, and 5.
+
+The backend sends email or SMS only to the selected channel; it never includes an OTP in API responses. If the selected provider is not configured or delivery fails, the account remains pending and the user can retry. Real provider delivery requires valid SMTP credentials and an approved MSG91 template.
+
+Verification API routes (all under `/api/auth`):
+
+- `POST /register` — create a pending account; body: `name`, optional `email`, optional `phone` (E.164, e.g. `+15551234567`), `password`, and `confirmPassword`. At least one contact is required.
+- `POST /send-otp` — select and send a code to one provided channel; body: `{ "channel": "email" | "phone" }`.
+- `POST /resend-otp` — resend to the already-selected channel; body: `{ "channel": "email" | "phone" }`.
+- `POST /verify-otp` — verify the selected channel; body: `{ "channel": "email" | "phone", "otp": "123456" }`.
+- `GET /verification-status` — get verification progress.
+
+The verification routes require the short-lived bearer token returned by registration. Keep it only for the current browser session; it is not an access token and cannot be used for reports, chat, or other protected APIs.
+
 ## Image handling
 
 Only JPG/JPEG and PNG uploads are accepted. The browser compresses each selected image to JPEG at or below 100 KB before upload, and the API independently checks the file type, signature, and size. Images are stored in the `images` GridFS bucket; no external image-hosting service is used. Up to five images can be attached to a report. Contact details are stored privately and omitted from public reports.
@@ -68,4 +92,4 @@ Only JPG/JPEG and PNG uploads are accepted. The browser compresses each selected
 - `GET /api/images/:id` — stream a GridFS image
 - `POST /api/reports/:id/claims` — authenticated ownership claim for a lost report
 
-Report creation and claim submission require a bearer token from the login or registration response.
+Report creation and claim submission require a bearer token from a successful login response.

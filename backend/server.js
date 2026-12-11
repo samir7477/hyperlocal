@@ -50,7 +50,7 @@ export function createApp() {
       return res.status(400).json({ message: "Some report fields are invalid." });
     }
     if (error.code === 11000) {
-      return res.status(409).json({ message: "An account with that email already exists." });
+      return res.status(409).json({ message: "An account with those registration details already exists." });
     }
     console.error("API request failed:", error);
     return res.status(500).json({ message: "Something went wrong. Please try again." });
