@@ -6,7 +6,7 @@ import {
   getReport,
   listReports,
 } from "../controllers/reportController.js";
-import { requireAuth } from "../middleware/auth.js";
+import { optionalAuth, requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
@@ -22,7 +22,7 @@ const upload = multer({
 });
 
 router.get("/", asyncHandler(listReports));
-router.get("/:id", asyncHandler(getReport));
+router.get("/:id", optionalAuth, asyncHandler(getReport));
 router.post("/", requireAuth, upload.array("images", 5), asyncHandler(createReport));
 router.post("/:id/claims", requireAuth, asyncHandler(createClaim));
 

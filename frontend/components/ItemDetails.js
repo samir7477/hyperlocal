@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, CheckCircle2, LoaderCircle, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, LoaderCircle, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest, getImageUrl } from "../lib/api";
 import { demoReports } from "../lib/demo-data";
 
 export function ItemDetails() {
   const { id } = useParams();
+  const router = useRouter();
   const { user, ready } = useAuth();
   const [item, setItem] = useState(null);
   const [isDemo, setIsDemo] = useState(false);
@@ -18,6 +19,8 @@ export function ItemDetails() {
   const [claimError, setClaimError] = useState("");
   const [claimSent, setClaimSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -55,6 +58,26 @@ export function ItemDetails() {
     }
   }
 
+  async function contactOwner() {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/items/${id}`)}`);
+      return;
+    }
+    setStartingChat(true);
+    setChatError("");
+    try {
+      const { conversation } = await apiRequest("/chat/conversations", {
+        method: "POST",
+        body: JSON.stringify({ itemId: id }),
+      });
+      router.push(`/messages?conversation=${encodeURIComponent(conversation.id)}`);
+    } catch (requestError) {
+      setChatError(requestError.message);
+    } finally {
+      setStartingChat(false);
+    }
+  }
+
   if (loading) return <div className="page-container details-loading"><LoaderCircle className="spinner" size={22} /> Loading report...</div>;
   if (!item) {
     return <section className="page-container empty-state details-not-found"><h1>We couldn’t find that report.</h1><p>It may have been removed or the link may be incorrect.</p><Link className="button button-primary" href="/">Back home</Link></section>;
@@ -84,6 +107,15 @@ export function ItemDetails() {
             <div><span className="fact-icon"><MapPin size={17} /></span><span><small>{isLost ? "Last seen around" : "Found around"}</small><strong>{item.location}</strong></span></div>
             <div><span className="fact-icon"><CalendarDays size={17} /></span><span><small>{isLost ? "Date lost" : "Date found"}</small><strong>{Number.isNaN(date.getTime()) ? "Recently" : date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</strong></span></div>
           </div>
+          {!isDemo && item.status === "open" && !item.isOwner && (
+            <div className="contact-owner-panel">
+              <div><span className="eyebrow">Have information about this item?</span><p>Message the reporter without sharing your contact details.</p></div>
+              <button className="button button-primary" type="button" onClick={contactOwner} disabled={!ready || startingChat}>
+                {startingChat ? <><LoaderCircle className="spinner" size={16} /> Opening chat...</> : <><MessageCircle size={16} /> Contact owner</>}
+              </button>
+              {chatError && <div className="notice notice-error" role="alert">{chatError}</div>}
+            </div>
+          )}
           {isLost && item.status === "open" && (
             <div className="claim-panel">
               <span className="eyebrow">Think this could be yours?</span>

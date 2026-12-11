@@ -17,7 +17,7 @@ function isSupportedImage(file) {
   return false;
 }
 
-function serializeReport(report) {
+function serializeReport(report, viewerId) {
   const value = report.toObject ? report.toObject() : report;
   return {
     id: value._id.toString(),
@@ -28,6 +28,7 @@ function serializeReport(report) {
     location: value.location,
     date: value.date,
     status: value.status,
+    isOwner: Boolean(viewerId && value.userId.toString() === viewerId),
     createdAt: value.createdAt,
     imageUrls: (value.imageIds || []).map((id) => `/api/images/${id.toString()}`),
   };
@@ -61,7 +62,7 @@ export async function getReport(req, res) {
   }
   const report = await Report.findById(req.params.id);
   if (!report) return res.status(404).json({ message: "Report not found." });
-  return res.json({ report: serializeReport(report) });
+  return res.json({ report: serializeReport(report, req.user?.id) });
 }
 
 export async function createReport(req, res) {

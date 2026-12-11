@@ -45,6 +45,15 @@ export function AppShell({ children }) {
                 {item.label}
               </Link>
             ))}
+            {ready && user && (
+              <Link
+                href="/messages"
+                className={`nav-link ${pathname.startsWith("/messages") ? "active" : ""}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                Messages
+              </Link>
+            )}
           </nav>
           <div className="nav-actions">
             {ready && user ? (
@@ -55,7 +64,7 @@ export function AppShell({ children }) {
             ) : (
               <>
                 <Link className="nav-login" href="/login">Log in</Link>
-                <Link className="button button-primary button-small" href="/register">Join the community</Link>
+                <Link className="button button-primary button-small" href="/register">Sign up</Link>
               </>
             )}
           </div>
