@@ -54,6 +54,15 @@ export function AppShell({ children }) {
                 Messages
               </Link>
             )}
+            {ready && user && (
+              <Link
+                href="/dashboard"
+                className={`nav-link ${pathname.startsWith("/dashboard") ? "active" : ""}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                Dashboard
+              </Link>
+            )}
           </nav>
           <div className="nav-actions">
             {ready && user ? (

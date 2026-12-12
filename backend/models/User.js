@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema(
       maxlength: 16,
     },
     passwordHash: { type: String, required: true, select: false },
+    sessionVersion: { type: Number, default: 0, min: 0 },
     emailVerified: { type: Boolean, default: false },
     phoneVerified: { type: Boolean, default: false },
     verificationMethod: { type: String, enum: ["email", "phone"] },

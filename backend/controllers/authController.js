@@ -1,6 +1,9 @@
+import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import PasswordResetToken from "../models/PasswordResetToken.js";
 import User from "../models/User.js";
+import { sendPasswordResetEmail } from "../services/emailService.js";
 import {
   getVerificationStatus,
   issueOtp,
@@ -13,6 +16,7 @@ import { isValidEmail, maskEmail, maskPhone, normalizeEmail, normalizePhone } fr
 function createToken(user, tokenUse) {
   const claims = { sub: user.id };
   if (tokenUse) claims.tokenUse = tokenUse;
+  else claims.sessionVersion = user.sessionVersion || 0;
   return jwt.sign(claims, process.env.JWT_SECRET, {
     expiresIn: tokenUse === "otp-verification" ? "30m" : process.env.JWT_EXPIRES_IN || "7d",
   });
@@ -39,6 +43,19 @@ function normalizeName(value) {
   return typeof value === "string"
     ? value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
     : "";
+}
+
+function profileResponse(user) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email || null,
+    phone: user.phone || null,
+    emailVerified: user.emailVerified === true,
+    phoneVerified: user.phoneVerified === true,
+    accountStatus: user.accountStatus,
+    createdAt: user.createdAt,
+  };
 }
 
 function getCredentials(req) {
@@ -190,6 +207,111 @@ export async function login(req, res) {
     user.verificationMethod = alreadyVerifiedMethod;
   }
   return res.json(authResponse(user));
+}
+
+export async function getProfile(req, res) {
+  const user = await User.findById(req.user.id)
+    .select("name email phone emailVerified phoneVerified accountStatus createdAt");
+  if (!user) return res.status(404).json({ message: "User profile not found." });
+  return res.json({ user: profileResponse(user) });
+}
+
+export async function updateProfile(req, res) {
+  const name = normalizeName(req.body?.name);
+  if (!name || name.length > 80) {
+    return res.status(400).json({ message: "Enter a valid name." });
+  }
+  const user = await User.findByIdAndUpdate(
+    req.user.id,
+    { $set: { name } },
+    { new: true, runValidators: true }
+  ).select("name email phone emailVerified phoneVerified accountStatus createdAt");
+  if (!user) return res.status(404).json({ message: "User profile not found." });
+  return res.json({ user: profileResponse(user) });
+}
+
+const passwordResetLifetimeMinutes = 15;
+const passwordResetResponse = {
+  message: "If an active account with that email exists, password reset instructions will be sent.",
+};
+
+export async function forgotPassword(req, res) {
+  const email = normalizeEmail(req.body?.email);
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ message: "Enter a valid email address." });
+  }
+
+  const user = await User.findOne({
+    email,
+    emailVerified: true,
+    accountStatus: "active",
+  }).select("_id email name");
+  if (user) {
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const expiresAt = new Date(Date.now() + passwordResetLifetimeMinutes * 60_000);
+    try {
+      await PasswordResetToken.findOneAndUpdate(
+        { userId: user._id },
+        {
+          $set: { tokenHash, expiresAt },
+          $setOnInsert: { userId: user._id },
+        },
+        { upsert: true, setDefaultsOnInsert: true }
+      );
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      await PasswordResetToken.updateOne(
+        { userId: user._id },
+        {
+          $set: { tokenHash, expiresAt },
+          $setOnInsert: { userId: user._id },
+        },
+        { upsert: true }
+      );
+    }
+    try {
+      await sendPasswordResetEmail(user.email, user.name, token, passwordResetLifetimeMinutes);
+    } catch (error) {
+      console.error(
+        "Password reset email delivery failed:",
+        error.code || "provider-error"
+      );
+    }
+  }
+  return res.status(202).json(passwordResetResponse);
+}
+
+export async function resetPassword(req, res) {
+  const token = req.body?.token;
+  const password = req.body?.password;
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/i.test(token)) {
+    return res.status(400).json({ message: "Enter a valid password reset link." });
+  }
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+    return res.status(400).json({ message: "Password must be between 8 and 128 characters." });
+  }
+
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const resetRecord = await PasswordResetToken.findOneAndDelete({
+    tokenHash,
+    expiresAt: { $gt: new Date() },
+  });
+  if (!resetRecord) {
+    return res.status(410).json({ message: "This password reset link is invalid or has expired." });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const updated = await User.updateOne(
+    { _id: resetRecord.userId, accountStatus: "active" },
+    { $set: { passwordHash }, $inc: { sessionVersion: 1 } }
+  );
+  if (updated.matchedCount !== 1) {
+    return res.status(410).json({ message: "This password reset link is invalid or has expired." });
+  }
+  await PasswordResetToken.deleteMany({ userId: resetRecord.userId });
+  req.app.get("io")?.in(`user:${resetRecord.userId}`).disconnectSockets(true);
+  return res.json({ message: "Your password has been reset. Please sign in with your new password." });
 }
 
 export async function sendOtp(req, res) {

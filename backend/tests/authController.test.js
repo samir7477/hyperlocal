@@ -53,7 +53,7 @@ test("pending and suspended accounts cannot receive access tokens", async () => 
 test("legacy active accounts remain able to sign in", async () => {
   const active = await callLogin("active");
   assert.equal(active.statusCode, 200);
-  assert.deepEqual(verifyToken(active.payload.token), { id: userId });
+  assert.deepEqual(verifyToken(active.payload.token), { id: userId, sessionVersion: 0 });
 });
 
 test("login accepts either email or mobile while preserving the email field", async () => {

@@ -36,9 +36,10 @@ export function createChatSocketServer(server, allowedOrigins) {
       if (!mongoose.isValidObjectId(principal.id)) {
         return next(new Error("Please sign in to connect to chat."));
       }
-      const user = await User.findById(principal.id).select("accountStatus");
-      if (!user || user.accountStatus !== "active") {
-        return next(new Error("Please verify your account before connecting to chat."));
+      const user = await User.findById(principal.id).select("accountStatus sessionVersion");
+      if (!user || user.accountStatus !== "active" ||
+          principal.sessionVersion !== (user.sessionVersion || 0)) {
+        return next(new Error("Please sign in again to connect to chat."));
       }
       socket.data.user = principal;
       return next();
@@ -78,6 +79,7 @@ export function createChatSocketServer(server, allowedOrigins) {
 
   io.on("connection", (socket) => {
     const userId = socket.data.user.id;
+    socket.join(`user:${userId}`);
     const sockets = userSockets.get(userId) || new Set();
     const becameOnline = sockets.size === 0;
     sockets.add(socket.id);

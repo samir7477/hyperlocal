@@ -41,6 +41,37 @@ export function buildVerificationEmail(name, otp, expiryMinutes = 5) {
   };
 }
 
+export function buildPasswordResetEmail(name, resetUrl, expiryMinutes = 15) {
+  const greeting = escapeHtml(name);
+  const safeUrl = escapeHtml(resetUrl);
+  return {
+    subject: "Reset your Hyer Local password",
+    text: `Hi ${name},\n\nUse this link to reset your Hyer Local password. It expires in ${expiryMinutes} minutes and can only be used once:\n${resetUrl}\n\nIf you did not request a password reset, you can ignore this email.`,
+    html: `<!doctype html>
+<html lang="en">
+  <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta charset="utf-8"><title>Reset your password</title></head>
+  <body style="margin:0;background:#f3f7fc;font-family:Arial,Helvetica,sans-serif;color:#203653">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f3f7fc;padding:28px 12px">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1px solid #e6ecf4;border-radius:14px;overflow:hidden">
+          <tr><td style="padding:25px 28px;background:#f2f7ff;border-bottom:1px solid #e5edf8">
+            <div style="font-size:21px;font-weight:800;letter-spacing:-1px;color:#1d3760">hyer<span style="color:#3978e8">local</span></div>
+            <div style="margin-top:5px;font-size:12px;color:#77869b">Good neighbors help things find their way home.</div>
+          </td></tr>
+          <tr><td style="padding:28px">
+            <h1 style="margin:0 0 12px;font-size:22px;letter-spacing:-.5px">Reset your password</h1>
+            <p style="margin:0 0 20px;color:#667790;font-size:14px;line-height:1.6">Hi ${greeting}, use the button below to choose a new password.</p>
+            <p style="margin:0 0 20px"><a href="${safeUrl}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#3978e8;color:#fff;font-size:14px;font-weight:700;text-decoration:none">Reset password</a></p>
+            <p style="margin:0;color:#7a899d;font-size:12px;line-height:1.6">This link expires in <strong>${expiryMinutes} minutes</strong> and can only be used once. If you did not request it, ignore this email.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`,
+  };
+}
+
 export async function sendVerificationEmail(email, name, otp, expiryMinutes = 5) {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
   const port = Number(SMTP_PORT);
@@ -62,6 +93,34 @@ export async function sendVerificationEmail(email, name, otp, expiryMinutes = 5)
   } catch {
     const error = new Error("Email verification delivery failed.");
     error.code = "OTP_PROVIDER_DELIVERY_FAILED";
+    throw error;
+  }
+}
+
+export async function sendPasswordResetEmail(email, name, token, expiryMinutes = 15) {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
+  const port = Number(SMTP_PORT);
+  if (!SMTP_HOST || !Number.isInteger(port) || port < 1 || !SMTP_USER || !SMTP_PASS || !EMAIL_FROM) {
+    const error = new Error("Password recovery email is not configured.");
+    error.code = "PASSWORD_RESET_PROVIDER_NOT_CONFIGURED";
+    throw error;
+  }
+
+  const frontendOrigin = (process.env.FRONTEND_URL || "http://localhost:3000").split(",")[0].trim();
+  const resetUrl = new URL("/reset-password", frontendOrigin);
+  resetUrl.searchParams.set("token", token);
+  const message = buildPasswordResetEmail(name, resetUrl.toString(), expiryMinutes);
+  try {
+    const transporter = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port,
+      secure: port === 465,
+      auth: { user: SMTP_USER, pass: SMTP_PASS },
+    });
+    await transporter.sendMail({ from: EMAIL_FROM, to: email, ...message });
+  } catch {
+    const error = new Error("Password recovery email delivery failed.");
+    error.code = "PASSWORD_RESET_PROVIDER_DELIVERY_FAILED";
     throw error;
   }
 }

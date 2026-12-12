@@ -3,7 +3,9 @@ import multer from "multer";
 import {
   createClaim,
   createReport,
+  deleteMyReport,
   getReport,
+  listMyReports,
   listReports,
 } from "../controllers/reportController.js";
 import { optionalAuth, requireAuth } from "../middleware/auth.js";
@@ -22,6 +24,8 @@ const upload = multer({
 });
 
 router.get("/", asyncHandler(listReports));
+router.get("/mine", requireAuth, asyncHandler(listMyReports));
+router.delete("/:id", requireAuth, asyncHandler(deleteMyReport));
 router.get("/:id", optionalAuth, asyncHandler(getReport));
 router.post("/", requireAuth, upload.array("images", 5), asyncHandler(createReport));
 router.post("/:id/claims", requireAuth, asyncHandler(createClaim));

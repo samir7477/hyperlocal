@@ -31,6 +31,15 @@ test("conversation and message APIs require an authenticated user", async () => 
   assert.equal(payload.message, "Please sign in to continue.");
 });
 
+test("user profile and report ownership APIs require an authenticated user", async () => {
+  const responses = await Promise.all([
+    fetch(`${origin}/api/auth/me`),
+    fetch(`${origin}/api/reports/mine`),
+    fetch(`${origin}/api/reports/507f1f77bcf86cd799439011`, { method: "DELETE" }),
+  ]);
+  assert.deepEqual(responses.map((response) => response.status), [401, 401, 401]);
+});
+
 test("OTP verification APIs require a verification-scoped token", async () => {
   const responses = await Promise.all([
     fetch(`${origin}/api/auth/send-otp`, { method: "POST" }),

@@ -53,6 +53,7 @@ export function AuthForm({ mode }) {
           <label className="form-field"><span>Password</span><div className="input-with-icon"><LockKeyhole size={17} /><input type="password" name="password" autoComplete={isRegister ? "new-password" : "current-password"} required minLength={8} maxLength={128} placeholder="At least 8 characters" /></div></label>
           {isRegister && <label className="form-field"><span>Confirm password</span><div className="input-with-icon"><LockKeyhole size={17} /><input type="password" name="confirmPassword" autoComplete="new-password" required minLength={8} maxLength={128} placeholder="Re-enter your password" /></div></label>}
           {error && <div className="notice notice-error" role="alert">{error}</div>}
+          {!isRegister && <Link className="auth-forgot-link" href="/forgot-password">Forgot your password?</Link>}
           <button type="submit" className="button button-primary auth-submit" disabled={submitting}>{submitting ? <><LoaderCircle className="spinner" size={17} /> Please wait...</> : isRegister ? "Create account" : "Sign in"}</button>
         </form>
         <p className="auth-switch">{isRegister ? "Already part of the neighborhood?" : "New to Hyer Local?"} <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</Link></p>

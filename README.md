@@ -53,6 +53,14 @@ Chat data uses MongoDB's `conversations`, `messages`, `chatreports`, and `userbl
 
 The current Socket.IO presence and rate-limit stores are process-local. Run one API instance for consistent presence and limits; multi-instance deployments need a shared Socket.IO adapter and shared rate-limit store.
 
+## Dashboard and account recovery
+
+Signed-in users can open `/dashboard` to review their post totals and recent activity, `/dashboard/posts` to filter and delete their own reports, and `/dashboard/profile` to update their name and view account details. Email and mobile contacts remain read-only because contact changes are not currently covered by the verification flow. Profile photos are not supported by the current account model.
+
+Password recovery is available from the sign-in page at `/forgot-password`. Reset links are sent through the existing SMTP email configuration and expire after 15 minutes. The API stores only a hash of each reset token, rate-limits recovery requests, and invalidates prior JWT and Socket.IO sessions after a successful password change. No additional environment variables are required; set the existing `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, and `FRONTEND_URL` values to enable recovery email.
+
+The user schema adds a `sessionVersion` field with a default of zero. Mongoose creates a `passwordresettokens` collection with unique user/token indexes and a TTL index; no manual migration is required.
+
 ## Email and mobile verification
 
 New registrations may provide email, mobile, or both, and must verify one provided contact method before activation. When both are provided, registration does not send an OTP until the user chooses a method. Login accepts either email or mobile. Existing accounts remain active; no existing password or record is changed. Successful registration returns a short-lived verification-only token and does not issue a normal login token.
@@ -85,8 +93,12 @@ Only JPG/JPEG and PNG uploads are accepted. The browser compresses each selected
 
 - `GET /api/health` — API and database status
 - `POST /api/auth/register`, `POST /api/auth/login` — account registration and login
+- `GET/PATCH /api/auth/me` — read/update the authenticated user's profile name
+- `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` — request and consume password reset links
 - `/api/chat/conversations` — start/list conversations and manage messages, receipts, blocks, and reports
 - `GET /api/reports?type=lost|found` — browse and filter reports
+- `GET /api/reports/mine` — authenticated user's reports and dashboard totals
+- `DELETE /api/reports/:id` — delete an owned report and its associated data
 - `POST /api/reports` — authenticated multipart report creation
 - `GET /api/reports/:id` — report details
 - `GET /api/images/:id` — stream a GridFS image

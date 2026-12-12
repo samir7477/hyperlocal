@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import Claim from "../models/Claim.js";
+import ChatReport from "../models/ChatReport.js";
+import Conversation from "../models/Conversation.js";
+import Message from "../models/Message.js";
 import Report from "../models/Report.js";
+import { removeChatAttachment } from "../utils/chatAttachments.js";
 import { removeImage, saveImage, streamImage } from "../utils/gridfs.js";
 
 const maximumImageBytes = 100 * 1024;
@@ -54,6 +58,86 @@ export async function listReports(req, res) {
 
   const reports = await Report.find(filter).sort({ createdAt: -1 }).limit(100).lean();
   return res.json({ reports: reports.map(serializeReport) });
+}
+
+export async function listMyReports(req, res) {
+  const reports = await Report.find({ userId: req.user.id }).sort({ createdAt: -1 }).lean();
+  const stats = {
+    lost: 0,
+    found: 0,
+    active: 0,
+    resolved: 0,
+  };
+  for (const report of reports) {
+    stats[report.type] += 1;
+    if (["open", "claimed"].includes(report.status)) stats.active += 1;
+    else stats.resolved += 1;
+  }
+  return res.json({
+    reports: reports.map((report) => serializeReport(report, req.user.id)),
+    stats: { ...stats, total: reports.length },
+  });
+}
+
+export async function deleteMyReport(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid report ID." });
+  }
+
+  const report = await Report.findOne({ _id: req.params.id, userId: req.user.id })
+    .select("_id imageIds");
+  if (!report) return res.status(404).json({ message: "Report not found." });
+
+  const conversations = await Conversation.find({ reportId: report._id }).select("_id").lean();
+  const conversationIds = conversations.map((conversation) => conversation._id);
+  const messages = conversationIds.length
+    ? await Message.find({ conversationId: { $in: conversationIds } })
+      .select("attachments.fileId")
+      .lean()
+    : [];
+  const chatAttachmentIds = [...new Set(messages.flatMap((message) =>
+    (message.attachments || []).map((attachment) => attachment.fileId.toString())
+  ))];
+  const imageIds = [...new Set((report.imageIds || []).map((id) => id.toString()))];
+
+  await Promise.all([
+    Claim.deleteMany({ reportId: report._id }),
+    ...(conversationIds.length ? [
+      ChatReport.deleteMany({ conversationId: { $in: conversationIds } }),
+      Message.deleteMany({ conversationId: { $in: conversationIds } }),
+      Conversation.deleteMany({ _id: { $in: conversationIds } }),
+    ] : []),
+  ]);
+  await Report.deleteOne({ _id: report._id, userId: req.user.id });
+
+  let failedFileCleanups = 0;
+  for (const imageId of imageIds) {
+    try {
+      const objectId = new mongoose.Types.ObjectId(imageId);
+      const stillReferenced = await Report.exists({ imageIds: objectId });
+      if (!stillReferenced) await removeImage(objectId);
+    } catch (error) {
+      failedFileCleanups += 1;
+      console.error("Could not clean up a deleted report image:", error);
+    }
+  }
+  for (const attachmentId of chatAttachmentIds) {
+    try {
+      const objectId = new mongoose.Types.ObjectId(attachmentId);
+      const stillReferenced = await Message.exists({ "attachments.fileId": objectId });
+      if (!stillReferenced) await removeChatAttachment(objectId);
+    } catch (error) {
+      failedFileCleanups += 1;
+      console.error("Could not clean up a deleted chat attachment:", error);
+    }
+  }
+
+  return res.json({
+    message: "Your post and its associated data were deleted.",
+    cleanupWarning: failedFileCleanups
+      ? "The post was deleted, but some associated files could not be removed."
+      : null,
+  });
 }
 
 export async function getReport(req, res) {

@@ -6,10 +6,12 @@ export function verifyToken(token) {
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     if (typeof payload.sub !== "string" ||
-        (payload.tokenUse !== undefined && payload.tokenUse !== "access")) {
+        (payload.tokenUse !== undefined && payload.tokenUse !== "access") ||
+        (payload.sessionVersion !== undefined &&
+          (!Number.isSafeInteger(payload.sessionVersion) || payload.sessionVersion < 0))) {
       throw new Error("Token is not an access token.");
     }
-    return { id: payload.sub };
+    return { id: payload.sub, sessionVersion: payload.sessionVersion || 0 };
   } catch {
     throw new Error("Invalid authentication token.");
   }
@@ -45,8 +47,11 @@ export function requireAuth(req, res, next) {
   if (!mongoose.isValidObjectId(principal.id)) {
     return res.status(401).json({ message: "Your session has expired. Please sign in again." });
   }
-  return User.findById(principal.id).select("accountStatus").then((user) => {
+  return User.findById(principal.id).select("accountStatus sessionVersion").then((user) => {
     if (!user) return res.status(401).json({ message: "Your session has expired. Please sign in again." });
+    if (principal.sessionVersion !== (user.sessionVersion || 0)) {
+      return res.status(401).json({ message: "Your session has expired. Please sign in again." });
+    }
     if (user.accountStatus === "suspended") {
       return res.status(403).json({ message: "This account is suspended. Contact support for help." });
     }
@@ -72,8 +77,11 @@ export function optionalAuth(req, res, next) {
   if (!mongoose.isValidObjectId(principal.id)) {
     return res.status(401).json({ message: "Your session has expired. Please sign in again." });
   }
-  return User.findById(principal.id).select("accountStatus").then((user) => {
+  return User.findById(principal.id).select("accountStatus sessionVersion").then((user) => {
     if (!user) return res.status(401).json({ message: "Your session has expired. Please sign in again." });
+    if (principal.sessionVersion !== (user.sessionVersion || 0)) {
+      return res.status(401).json({ message: "Your session has expired. Please sign in again." });
+    }
     if (user.accountStatus !== "active") {
       return res.status(403).json({ message: "Verify your selected contact method before continuing." });
     }

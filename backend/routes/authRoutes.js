@@ -1,14 +1,18 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import {
+  forgotPassword,
+  getProfile,
   login,
   register,
+  resetPassword,
   resendOtp,
   sendOtp,
+  updateProfile,
   verificationStatus,
   verifyOtpController,
 } from "../controllers/authController.js";
-import { requireOtpVerification } from "../middleware/auth.js";
+import { requireAuth, requireOtpVerification } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
@@ -25,6 +29,20 @@ const loginLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many sign-in attempts. Please try again later." },
+});
+const passwordResetRequestLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many password reset requests. Please try again later." },
+});
+const passwordResetLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many password reset attempts. Please try again later." },
 });
 const otpGenerationLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -43,6 +61,10 @@ const otpVerificationLimit = rateLimit({
 
 router.post("/register", registrationLimit, asyncHandler(register));
 router.post("/login", loginLimit, asyncHandler(login));
+router.get("/me", requireAuth, asyncHandler(getProfile));
+router.patch("/me", requireAuth, asyncHandler(updateProfile));
+router.post("/forgot-password", passwordResetRequestLimit, asyncHandler(forgotPassword));
+router.post("/reset-password", passwordResetLimit, asyncHandler(resetPassword));
 router.post("/send-otp", requireOtpVerification, otpGenerationLimit, asyncHandler(sendOtp));
 router.post("/resend-otp", requireOtpVerification, otpGenerationLimit, asyncHandler(resendOtp));
 router.post("/verify-otp", requireOtpVerification, otpVerificationLimit, asyncHandler(verifyOtpController));
