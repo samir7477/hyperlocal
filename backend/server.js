@@ -70,13 +70,13 @@ async function startServer() {
   app.set("io", io);
   app.set("chatOnlineUsers", onlineUserIds);
   server.listen(port, () => {
-    console.log(`Hyer Local API listening on http://localhost:${port}`);
+    console.log(`Hyper Local API listening on http://localhost:${port}`);
   });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   startServer().catch((error) => {
-    console.error("Could not start Hyer Local API:", error.message);
+    console.error("Could not start Hyper Local API:", error.message);
     process.exitCode = 1;
   });
 }

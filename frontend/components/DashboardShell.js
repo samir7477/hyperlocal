@@ -118,7 +118,7 @@ export function DashboardShell({ children }) {
             </nav>
             <div className="dashboard-sidebar-footer">
               <span className="dashboard-avatar"><UserRound size={19} /></span>
-              <span><strong>{profile?.name || user.name}</strong><small>{profile?.email || user.email || "Hyer Local member"}</small></span>
+              <span><strong>{profile?.name || user.name}</strong><small>{profile?.email || user.email || "Hyper Local member"}</small></span>
             </div>
           </aside>
           <div className="dashboard-content">

@@ -21,9 +21,9 @@ export function AppShell({ children }) {
     <>
       <header className="site-header">
         <div className="nav-wrap">
-          <Link className="brand" href="/" aria-label="Hyer Local home" onClick={() => setMenuOpen(false)}>
+          <Link className="brand" href="/" aria-label="Hyper Local home" onClick={() => setMenuOpen(false)}>
             <span className="brand-mark"><PackageCheck size={22} strokeWidth={2.2} /></span>
-            <span>hyer<span className="brand-local">local</span></span>
+            <span>Hyper<span className="brand-local"> Local</span></span>
           </Link>
           <button
             type="button"
@@ -84,7 +84,7 @@ export function AppShell({ children }) {
         <div className="footer-inner">
           <Link className="brand footer-brand" href="/">
             <span className="brand-mark"><PackageCheck size={19} /></span>
-            <span>hyer<span className="brand-local">local</span></span>
+            <span>Hyper<span className="brand-local"> Local</span></span>
           </Link>
           <p>Good neighbors help things find their way home.</p>
           <span className="footer-love">Made for neighbors <Heart size={14} fill="currentColor" /></span>

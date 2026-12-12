@@ -1,6 +1,6 @@
-# Hyer Local
+# Hyper Local
 
-Hyer Local is a community lost-and-found application built as two independent packages: a Next.js App Router frontend and an Express API backed by MongoDB and GridFS.
+Hyper Local is a community lost-and-found application built as two independent packages: a Next.js App Router frontend and an Express API backed by MongoDB and GridFS.
 
 ## Requirements
 

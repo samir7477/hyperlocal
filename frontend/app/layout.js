@@ -3,7 +3,7 @@ import { AppShell } from "../components/AppShell";
 import { AuthProvider } from "../context/AuthContext";
 
 export const metadata = {
-  title: "Hyer Local — Lost & Found",
+  title: "Hyper Local — Lost & Found",
   description: "Help your community reconnect lost belongings with their owners.",
 };
 

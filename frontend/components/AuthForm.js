@@ -44,7 +44,7 @@ export function AuthForm({ mode }) {
         <Link className="back-link" href="/"><ArrowLeft size={15} /> Back to home</Link>
         <span className="auth-mark"><UserRound size={23} /></span>
         <span className="eyebrow">{isRegister ? "A better neighborhood starts here" : "Welcome back, neighbor"}</span>
-        <h1>{isRegister ? "Join Hyer Local." : "Good to see you again."}</h1>
+        <h1>{isRegister ? "Join Hyper Local." : "Good to see you again."}</h1>
         <p className="auth-lede">{isRegister ? "Create your account to report an item or help reunite a neighbor with theirs." : "Sign in to post reports and follow up on ownership claims."}</p>
         <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister && <label className="form-field"><span>Your name</span><div className="input-with-icon"><UserRound size={17} /><input type="text" name="name" autoComplete="name" required maxLength={80} placeholder="Jamie Parker" /></div></label>}
@@ -56,7 +56,7 @@ export function AuthForm({ mode }) {
           {!isRegister && <Link className="auth-forgot-link" href="/forgot-password">Forgot your password?</Link>}
           <button type="submit" className="button button-primary auth-submit" disabled={submitting}>{submitting ? <><LoaderCircle className="spinner" size={17} /> Please wait...</> : isRegister ? "Create account" : "Sign in"}</button>
         </form>
-        <p className="auth-switch">{isRegister ? "Already part of the neighborhood?" : "New to Hyer Local?"} <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</Link></p>
+        <p className="auth-switch">{isRegister ? "Already part of the neighborhood?" : "New to Hyper Local?"} <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</Link></p>
         <div className="auth-private"><LockKeyhole size={14} /> Your contact details stay private.</div>
       </div>
     </section>

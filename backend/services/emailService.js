@@ -13,8 +13,8 @@ function escapeHtml(value) {
 export function buildVerificationEmail(name, otp, expiryMinutes = 5) {
   const greeting = escapeHtml(name);
   return {
-    subject: "Verify your Hyer Local email",
-    text: `Hi ${name},\n\nYour Hyer Local email verification code is ${otp}. It expires in ${expiryMinutes} minutes. If you did not request this code, you can ignore this email.\n\nNever share this code with anyone.`,
+    subject: "Verify your Hyper Local email",
+    text: `Hi ${name},\n\nYour Hyper Local email verification code is ${otp}. It expires in ${expiryMinutes} minutes. If you did not request this code, you can ignore this email.\n\nNever share this code with anyone.`,
     html: `<!doctype html>
 <html lang="en">
   <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta charset="utf-8"><title>Verify your email</title></head>
@@ -23,12 +23,12 @@ export function buildVerificationEmail(name, otp, expiryMinutes = 5) {
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1px solid #e6ecf4;border-radius:14px;overflow:hidden">
           <tr><td style="padding:25px 28px;background:#f2f7ff;border-bottom:1px solid #e5edf8">
-            <div style="font-size:21px;font-weight:800;letter-spacing:-1px;color:#1d3760">hyer<span style="color:#3978e8">local</span></div>
+            <div style="font-size:21px;font-weight:800;letter-spacing:-1px;color:#1d3760">Hyper <span style="color:#3978e8">Local</span></div>
             <div style="margin-top:5px;font-size:12px;color:#77869b">Good neighbors help things find their way home.</div>
           </td></tr>
           <tr><td style="padding:28px">
             <h1 style="margin:0 0 12px;font-size:22px;letter-spacing:-.5px">Verify your email</h1>
-            <p style="margin:0 0 20px;color:#667790;font-size:14px;line-height:1.6">Hi ${greeting}, enter this code in Hyer Local to verify your email address.</p>
+            <p style="margin:0 0 20px;color:#667790;font-size:14px;line-height:1.6">Hi ${greeting}, enter this code in Hyper Local to verify your email address.</p>
             <div style="padding:18px;border:1px solid #dfeaf9;border-radius:10px;background:#f8faff;text-align:center;color:#2865d2;font-size:32px;font-weight:800;letter-spacing:8px">${otp}</div>
             <p style="margin:17px 0;color:#7a899d;font-size:12px;line-height:1.6">This code expires in <strong>${expiryMinutes} minutes</strong>. You can request a new code if it expires.</p>
             <p style="margin:0;padding-top:16px;border-top:1px solid #edf0f5;color:#8a94a3;font-size:11px;line-height:1.6">For your security, never share this code. If you did not request it, ignore this email; your account activates only after the selected contact method is verified.</p>
@@ -45,8 +45,8 @@ export function buildPasswordResetEmail(name, resetUrl, expiryMinutes = 15) {
   const greeting = escapeHtml(name);
   const safeUrl = escapeHtml(resetUrl);
   return {
-    subject: "Reset your Hyer Local password",
-    text: `Hi ${name},\n\nUse this link to reset your Hyer Local password. It expires in ${expiryMinutes} minutes and can only be used once:\n${resetUrl}\n\nIf you did not request a password reset, you can ignore this email.`,
+    subject: "Reset your Hyper Local password",
+    text: `Hi ${name},\n\nUse this link to reset your Hyper Local password. It expires in ${expiryMinutes} minutes and can only be used once:\n${resetUrl}\n\nIf you did not request a password reset, you can ignore this email.`,
     html: `<!doctype html>
 <html lang="en">
   <head><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta charset="utf-8"><title>Reset your password</title></head>
@@ -55,7 +55,7 @@ export function buildPasswordResetEmail(name, resetUrl, expiryMinutes = 15) {
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1px solid #e6ecf4;border-radius:14px;overflow:hidden">
           <tr><td style="padding:25px 28px;background:#f2f7ff;border-bottom:1px solid #e5edf8">
-            <div style="font-size:21px;font-weight:800;letter-spacing:-1px;color:#1d3760">hyer<span style="color:#3978e8">local</span></div>
+            <div style="font-size:21px;font-weight:800;letter-spacing:-1px;color:#1d3760">Hyper <span style="color:#3978e8">Local</span></div>
             <div style="margin-top:5px;font-size:12px;color:#77869b">Good neighbors help things find their way home.</div>
           </td></tr>
           <tr><td style="padding:28px">
