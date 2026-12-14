@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardList, LayoutDashboard, LoaderCircle, Plus, UserRound } from "lucide-react";
+import { ClipboardList, LayoutDashboard, LoaderCircle, Plus, Settings, UserRound } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
@@ -74,7 +74,13 @@ export function DashboardShell({ children }) {
     refresh,
     setProfile: (nextProfile) => {
       setProfile(nextProfile);
-      updateUser({ name: nextProfile.name, email: nextProfile.email });
+      updateUser({
+        name: nextProfile.name,
+        email: nextProfile.email,
+        phone: nextProfile.phone,
+        emailVerified: nextProfile.emailVerified,
+        phoneVerified: nextProfile.phoneVerified,
+      });
     },
   }), [profile, reports, stats, loading, error, refresh, updateUser]);
 
@@ -86,6 +92,7 @@ export function DashboardShell({ children }) {
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/posts", label: "My posts", icon: ClipboardList },
     { href: "/dashboard/profile", label: "My profile", icon: UserRound },
+    { href: "/dashboard/settings", label: "Settings", icon: Settings },
   ];
 
   return (

@@ -55,9 +55,9 @@ The current Socket.IO presence and rate-limit stores are process-local. Run one 
 
 ## Dashboard and account recovery
 
-Signed-in users can open `/dashboard` to review their post totals and recent activity, `/dashboard/posts` to filter and delete their own reports, and `/dashboard/profile` to update their name and view account details. Email and mobile contacts remain read-only because contact changes are not currently covered by the verification flow. Profile photos are not supported by the current account model.
+Signed-in users can open `/dashboard` to review their post totals and recent activity, `/dashboard/posts` to filter and delete their own reports, and `/dashboard/profile` to update their name and view account details. `/dashboard/settings` lets users change their password or update their email/mobile after verifying a one-time code sent to the new contact. Profile photos are not supported by the current account model.
 
-Password recovery is available from the sign-in page at `/forgot-password`. Reset links are sent through the existing SMTP email configuration and expire after 15 minutes. The API stores only a hash of each reset token, rate-limits recovery requests, and invalidates prior JWT and Socket.IO sessions after a successful password change. No additional environment variables are required; set the existing `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, and `FRONTEND_URL` values to enable recovery email.
+Password recovery is available from the sign-in page at `/forgot-password`. Reset links are sent through the existing SMTP email configuration and expire after 15 minutes. The API stores only a hash of each reset token, rate-limits recovery requests, and invalidates prior JWT and Socket.IO sessions after a successful password change. Password changes from Settings require the current password and also invalidate other sessions and outstanding reset links. No additional environment variables are required; set the existing `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `FRONTEND_URL`, and MSG91 settings to enable the respective contact verification methods.
 
 The user schema adds a `sessionVersion` field with a default of zero. Mongoose creates a `passwordresettokens` collection with unique user/token indexes and a TTL index; no manual migration is required.
 
@@ -66,6 +66,8 @@ The user schema adds a `sessionVersion` field with a default of zero. Mongoose c
 New registrations may provide email, mobile, or both, and must verify one provided contact method before activation. When both are provided, registration does not send an OTP until the user chooses a method. Login accepts either email or mobile. Existing accounts remain active; no existing password or record is changed. Successful registration returns a short-lived verification-only token and does not issue a normal login token.
 
 MongoDB adds `emailVerified`, `phoneVerified`, `verificationMethod`, and `accountStatus` to users, plus an `otpchallenges` collection with a unique user/channel/purpose index and an expiry TTL index. Startup safely replaces the old email uniqueness index with a partial unique index so accounts without email can be stored; it does not delete or rewrite user records.
+
+The same OTP challenge collection also stores the pending contact during an authenticated contact change; the user record is updated only after verification. The existing OTP challenge purpose enum is extended to include `contact-change`. No manual data migration or new environment variables are required.
 
 Configure these values in `backend/.env` to deliver verification codes:
 
@@ -94,6 +96,8 @@ Only JPG/JPEG and PNG uploads are accepted. The browser compresses each selected
 - `GET /api/health` — API and database status
 - `POST /api/auth/register`, `POST /api/auth/login` — account registration and login
 - `GET/PATCH /api/auth/me` — read/update the authenticated user's profile name
+- `PATCH /api/auth/password` — change password after checking the current password; returns a replacement access token
+- `POST /api/auth/contact-change`, `POST /api/auth/contact-change/verify` — request and verify a contact update; both require authentication
 - `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` — request and consume password reset links
 - `/api/chat/conversations` — start/list conversations and manage messages, receipts, blocks, and reports
 - `GET /api/reports?type=lost|found` — browse and filter reports

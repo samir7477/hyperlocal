@@ -3,6 +3,10 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import PasswordResetToken from "../models/PasswordResetToken.js";
 import User from "../models/User.js";
+import {
+  requestContactChange as requestContactChangeService,
+  verifyContactChange as verifyContactChangeService,
+} from "../services/contactChangeService.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
 import {
   getVerificationStatus,
@@ -228,6 +232,53 @@ export async function updateProfile(req, res) {
   ).select("name email phone emailVerified phoneVerified accountStatus createdAt");
   if (!user) return res.status(404).json({ message: "User profile not found." });
   return res.json({ user: profileResponse(user) });
+}
+
+export async function changePassword(req, res) {
+  const currentPassword = req.body?.currentPassword;
+  const newPassword = req.body?.newPassword;
+  if (typeof currentPassword !== "string" || !currentPassword) {
+    return res.status(400).json({ message: "Enter your current password." });
+  }
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 128) {
+    return res.status(400).json({ message: "New password must be between 8 and 128 characters." });
+  }
+  if (currentPassword === newPassword) {
+    return res.status(400).json({ message: "Choose a new password different from your current one." });
+  }
+
+  const user = await User.findById(req.user.id).select("+passwordHash name email sessionVersion");
+  if (!user) return res.status(404).json({ message: "User profile not found." });
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    return res.status(400).json({ message: "Your current password is incorrect." });
+  }
+
+  await PasswordResetToken.deleteMany({ userId: user._id });
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const updatedUser = await User.findOneAndUpdate(
+    { _id: user._id, passwordHash: user.passwordHash },
+    { $set: { passwordHash }, $inc: { sessionVersion: 1 } },
+    { new: true, runValidators: true }
+  ).select("name email sessionVersion");
+  if (!updatedUser) {
+    return res.status(409).json({ message: "Your password was changed in another session. Sign in again." });
+  }
+  req.app.get("io")?.in(`user:${user._id}`).disconnectSockets(true);
+  return res.json(authResponse(updatedUser));
+}
+
+export async function requestContactChange(req, res) {
+  const result = await requestContactChangeService(req.user.id, req.body?.channel, req.body?.value);
+  return res.json({
+    message: "Verification code sent.",
+    expiresAt: result.expiresAt,
+    resendAfter: result.resendAfter,
+  });
+}
+
+export async function verifyContactChange(req, res) {
+  const user = await verifyContactChangeService(req.user.id, req.body?.channel, req.body?.otp);
+  return res.json({ message: "Contact details updated.", user: profileResponse(user) });
 }
 
 const passwordResetLifetimeMinutes = 15;

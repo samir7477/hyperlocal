@@ -45,6 +45,12 @@ export function AuthProvider({ children }) {
     window.localStorage.removeItem("hyer-user");
     setUser(null);
   }, []);
+  const replaceSession = useCallback((session) => {
+    window.localStorage.setItem("hyer-token", session.token);
+    window.localStorage.setItem("hyer-user", JSON.stringify(session.user));
+    setUser(session.user);
+    return session.user;
+  }, []);
   const updateUser = useCallback((updates) => {
     const storedUser = window.localStorage.getItem("hyer-user");
     const next = storedUser ? { ...JSON.parse(storedUser), ...updates } : null;
@@ -53,8 +59,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, ready, login, register, logout, updateUser }),
-    [user, ready, login, register, logout, updateUser]
+    () => ({ user, ready, login, register, logout, replaceSession, updateUser }),
+    [user, ready, login, register, logout, replaceSession, updateUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

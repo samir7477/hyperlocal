@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, Menu, PackageCheck, Search, UserRound, X } from "lucide-react";
+import { Heart, Menu, PackageCheck, X } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { ProfileMenu } from "./ProfileMenu";
 
 const navigation = [
   { href: "/", label: "Home" },
@@ -54,22 +55,10 @@ export function AppShell({ children }) {
                 Messages
               </Link>
             )}
-            {ready && user && (
-              <Link
-                href="/dashboard"
-                className={`nav-link ${pathname.startsWith("/dashboard") ? "active" : ""}`}
-                onClick={() => setMenuOpen(false)}
-              >
-                Dashboard
-              </Link>
-            )}
           </nav>
           <div className="nav-actions">
             {ready && user ? (
-              <>
-                <span className="nav-user"><UserRound size={16} /> {user.name.split(" ")[0]}</span>
-                <button className="button button-outline button-small" type="button" onClick={logout}>Sign out</button>
-              </>
+              <ProfileMenu user={user} onSignOut={logout} />
             ) : (
               <>
                 <Link className="nav-login" href="/login">Log in</Link>

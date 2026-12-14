@@ -2,6 +2,7 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import {
   forgotPassword,
+  changePassword,
   getProfile,
   login,
   register,
@@ -9,6 +10,8 @@ import {
   resendOtp,
   sendOtp,
   updateProfile,
+  requestContactChange,
+  verifyContactChange,
   verificationStatus,
   verifyOtpController,
 } from "../controllers/authController.js";
@@ -58,11 +61,35 @@ const otpVerificationLimit = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many verification attempts. Please try again later." },
 });
+const contactChangeRequestLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many contact update requests. Please try again later." },
+});
+const contactChangeVerificationLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many contact verification attempts. Please try again later." },
+});
+const passwordChangeLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many password change attempts. Please try again later." },
+});
 
 router.post("/register", registrationLimit, asyncHandler(register));
 router.post("/login", loginLimit, asyncHandler(login));
 router.get("/me", requireAuth, asyncHandler(getProfile));
 router.patch("/me", requireAuth, asyncHandler(updateProfile));
+router.patch("/password", requireAuth, passwordChangeLimit, asyncHandler(changePassword));
+router.post("/contact-change", requireAuth, contactChangeRequestLimit, asyncHandler(requestContactChange));
+router.post("/contact-change/verify", requireAuth, contactChangeVerificationLimit, asyncHandler(verifyContactChange));
 router.post("/forgot-password", passwordResetRequestLimit, asyncHandler(forgotPassword));
 router.post("/reset-password", passwordResetLimit, asyncHandler(resetPassword));
 router.post("/send-otp", requireOtpVerification, otpGenerationLimit, asyncHandler(sendOtp));

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
+import Link from "next/link";
 import { apiRequest } from "../lib/api";
 import { DashboardToast } from "./DashboardToast";
 import { useDashboard } from "./DashboardShell";
@@ -63,7 +64,7 @@ export function DashboardProfile() {
           <label className="form-field"><span>Full name</span><input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} autoComplete="name" /></label>
           <label className="form-field"><span>Email address</span><input value={profile?.email || "Not provided"} readOnly aria-describedby="profile-contact-note" /></label>
           <label className="form-field"><span>Mobile number</span><input value={profile?.phone || "Not provided"} readOnly aria-describedby="profile-contact-note" /></label>
-          <p className="dashboard-readonly-note" id="profile-contact-note"><LockKeyhole size={14} /> Email and mobile details are read-only to protect account verification.</p>
+          <p className="dashboard-readonly-note" id="profile-contact-note"><LockKeyhole size={14} /> <span>Change email or mobile in <Link href="/dashboard/settings">Settings</Link> after verification.</span></p>
           <DashboardToast notification={notification} onDismiss={() => setNotification(null)} />
           <button className="button button-primary" type="submit" disabled={saving || !name.trim() || name.trim() === profile?.name}>
             {saving ? <><LoaderCircle className="spinner" size={16} /> Saving...</> : "Save changes"}
@@ -78,7 +79,7 @@ export function DashboardProfile() {
             <div><dt>Mobile verified</dt><dd>{profile?.phoneVerified ? "Verified" : profile?.phone ? "Not verified" : "Not provided"}</dd></div>
             <div><dt>Profile photo</dt><dd>Not available</dd></div>
           </dl>
-          <p>Profile photos and contact changes aren’t supported by the current account verification flow.</p>
+          <p>Contact details can be changed securely from Settings. Profile photos are not currently supported.</p>
         </aside>
       </div>
     </section>
